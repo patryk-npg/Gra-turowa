@@ -2,9 +2,11 @@ import sys
 import os
 
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 
+from main import generate_world, build_room, forbidden, WORLD_W, WORLD_H, ROOM_W, ROOM_H, TRAPS_PER_ROOM, COINS_PER_ROOM
+from map_engine import add_doors, add_items, add_traps, add_walls, create_map, exploration_done, free_cells, is_walkable, add_obsacles, add_items, add_traps
 
-from map_engine import add_doors, add_items, add_traps, add_walls, create_map, is_walkable, add_obsacles, add_items, add_traps
 
 def run_tests():
     test_map = create_map(5, 3)
@@ -47,3 +49,82 @@ def run_tests():
     assert trap_map[3][3] == "^", "Brak pułapki"
     assert trap_map[6][6] == "^", "Brak drugiej pułapki"
     assert is_walkable(trap_map, 3, 3), "Pułapka nie powinna blokować"
+
+    def test_generate_world():
+        traps, coins = generate_world()
+
+        # Każdy pokój świata ma wpis w obu słownikach
+        assert len(traps) == WORLD_W * WORLD_H, "Brak pułapek w którymś pokoju"
+        assert len(coins) == WORLD_W * WORLD_H, "Brak monet w którymś pokoju"
+
+        for key in traps:
+            room_traps = traps[key]
+            room_coins = coins[key]
+            room = build_room(key[0], key[1], ROOM_W, ROOM_H)
+            free = free_cells(room)
+
+            # Dokładna liczba przedmiotów
+            assert len(room_traps) == TRAPS_PER_ROOM, f"Zła liczba pułapek w {key}"
+            assert len(room_coins) == COINS_PER_ROOM, f"Zła liczba monet w {key}"
+
+            # Brak powtórzeń
+            assert len(set(room_traps)) == len(room_traps), f"Powtórzone pułapki w {key}"
+            assert len(set(room_coins)) == len(room_coins), f"Powtórzone monety w {key}"
+
+            # Pułapka i moneta nie na tym samym polu
+            assert not set(room_traps) & set(room_coins), f"Pułapka i moneta na jednym polu w {key}"
+
+            # Nic na zakazanych polach (start gracza, pola przed drzwiami)
+            for pos in room_traps + room_coins:
+                assert pos not in forbidden, f"Przedmiot na zakazanym polu {pos} w {key}"
+
+            # Nic na ścianie ani przeszkodzie: pole musi być wolne w surowym pokoju
+            for pos in room_traps + room_coins:
+                assert pos in free, f"Przedmiot poza wolnym polem {pos} w {key}"
+
+
+    def test_generate_world_is_random():
+        # Dwa wywołania powinny dać różne światy (szansa na identyczne jest znikoma)
+        first = generate_world()
+        second = generate_world()
+        assert first != second, "Świat za każdym razem wychodzi taki sam"
+
+
+    def run_tests():
+        test_map = create_map(5, 3)
+        assert len(test_map) == 3, "Zła wysokość"
+        assert len(test_map[0]) == 5, "Zła szerokość"
+
+        test_generate_world()
+        test_generate_world_is_random()
+
+        print("Wszystkie testy przeszły pomyślnie")
+
+    def test_exploration_done():
+        # Wszędzie pusto: eksploracja skończona
+        assert exploration_done({(0, 0): [], (1, 0): []}), "Puste pokoje powinny dać True"
+
+        # Jedna moneta w jednym pokoju: jeszcze nie koniec
+        assert not exploration_done({(0, 0): [], (1, 0): [(2, 2)]}), "Jedna moneta powinna dać False"
+
+        # Monety we wszystkich pokojach
+        assert not exploration_done({(0, 0): [(1, 1)], (1, 0): [(2, 2)]}), "Monety wszędzie powinny dać False"
+
+        # Pusty słownik: brak pokoi, więc nie ma czego zbierać
+        assert exploration_done({}), "Pusty słownik powinien dać True"
+
+
+    def test_exploration_done_after_collecting():
+        # Symulacja zbierania: wygenerowany świat, potem usuwamy wszystkie monety po kolei
+        traps, coins = generate_world()
+        assert not exploration_done(coins), "Świeży świat nie powinien być ukończony"
+
+        for key in coins:
+            while coins[key]:
+                coins[key].pop()
+            # Po opróżnieniu ostatniego pokoju funkcja musi zwrócić True,
+            # a wcześniej (gdy zostają jakieś monety) False
+        assert exploration_done(coins), "Po zebraniu wszystkich monet powinno być True"
+
+if __name__ == "__main__":
+    run_tests()

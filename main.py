@@ -4,12 +4,14 @@ import os
 import msvcrt
 
 sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
-from map_engine import add_traps, create_map, place_entity, render_map, is_walkable, add_walls, add_doors, add_obstacles, add_items, free_cells
+from map_engine import add_traps, create_map, exploration_done, place_entity, render_map, is_walkable, add_walls, add_doors, add_obstacles, add_items, free_cells
 
 
 
 ROOM_W, ROOM_H = 15, 8   # pokój ma 15x8 pól
 WORLD_W, WORLD_H = 3, 2   # świat ma 3x2 pokoje
+BOSS_W, BOSS_H = 30, 15   # Pokój bossiska
+
 
 ROOM_OBSTACLES = {
     (0, 0): [(4, 2), (4, 3), (10, 5)],
@@ -25,6 +27,12 @@ forbidden = {
 
 def clear_screen():
     os.system('cls')
+
+def build_boss_room():
+    room = create_map(BOSS_W, BOSS_H)
+    add_walls(room)
+    add_obstacles(room, [(15, 7), (16, 7), (22, 13), (22, 12), (4, 3), (5, 3), (5, 4)])
+    return room
 
 def build_room_with_items(room_x, room_y, traps, coins):
     room = build_room(room_x, room_y, ROOM_W, ROOM_H)
@@ -68,7 +76,7 @@ def build_room(room_x, room_y, width, height):
 
     
 def main():
-    # --- NOWE: KREATOR POSTACI ---
+    # --- KREATOR POSTACI ---
     print("--- EKRAN STARTOWY ---")
     player_symbol = input("Wpisz jeden znak, którym chcesz grać (np. @, X, &) i wciśnij Enter: ")
     
@@ -90,11 +98,15 @@ def main():
     score = 0
     player_x, player_y = 7, 4
     hp = 5 
+    phase = 'exploration'
     # Nieskończona pętla gry
     while True:
         clear_screen()
-        level_map = build_room_with_items(room_x, room_y, traps, coins)
-        # --- ZMIANA: Wrzucamy na mapę wybrany znak, a nie  @ ---
+        if phase == 'exploration':
+            level_map = build_room_with_items(room_x, room_y, traps, coins)
+        elif phase == 'boss':
+            level_map = build_boss_room()
+
         place_entity(level_map, player_x, player_y, player_symbol)
         
         print("--- EKSPLORACJA LOCHÓW ---")
@@ -137,17 +149,21 @@ def main():
                     new_x = 1
             player_x, player_y = new_x, new_y
             pos = (player_x, player_y)
-            if pos in coins[(room_x, room_y)]:
-                coins[(room_x, room_y)].remove(pos)
-                score += 1
-            elif pos in traps[(room_x, room_y)]:
-                traps[(room_x, room_y)].remove(pos)
-                hp -= 1
+            if phase == 'exploration':
+                if pos in coins[(room_x, room_y)]:
+                    coins[(room_x, room_y)].remove(pos)
+                    score += 1
+                elif pos in traps[(room_x, room_y)]:
+                    traps[(room_x, room_y)].remove(pos)
+                    hp -= 1
             if hp <= 0:
                 print("Zginąłeś!")
                 break
 
-        
+        if phase == 'exploration' and exploration_done(coins):
+            phase = 'boss'
+            print ("Teleportacja do BOSSSA")
+            
 
 if __name__ == "__main__":
     main()
