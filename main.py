@@ -11,7 +11,9 @@ from map_engine import add_traps, create_map, exploration_done, place_entity, re
 ROOM_W, ROOM_H = 15, 8   # pokój ma 15x8 pól
 WORLD_W, WORLD_H = 3, 2   # świat ma 3x2 pokoje
 BOSS_W, BOSS_H = 30, 15   # Pokój bossiska
-
+TRAPS_PER_ROOM = 3
+COINS_PER_ROOM = 3
+ENEMIES_PER_ROOM = random.randint(1, 2)  
 
 ROOM_OBSTACLES = {
     (0, 0): [(4, 2), (4, 3), (10, 5)],
@@ -51,11 +53,11 @@ def generate_world():
             cells = [c for c in free_cells(room) if c not in forbidden]
 
             # Najpierw pułapki
-            room_traps = random.sample(cells, 3)
+            room_traps = random.sample(cells, TRAPS_PER_ROOM)
 
             # Monety losujemy z tego, co zostało po pułapkach
             cells = [c for c in cells if c not in room_traps]
-            room_coins = random.sample(cells, 3)
+            room_coins = random.sample(cells, COINS_PER_ROOM)
 
             traps[(room_x, room_y)] = room_traps
             coins[(room_x, room_y)] = room_coins
