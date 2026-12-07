@@ -4,8 +4,9 @@ import os
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 
-from main import generate_world, build_room, forbidden, WORLD_W, WORLD_H, ROOM_W, ROOM_H, TRAPS_PER_ROOM, COINS_PER_ROOM
-from map_engine import add_doors, add_items, add_traps, add_walls, create_map, exploration_done, free_cells, is_walkable, add_obsacles, add_items, add_traps
+import enemies
+from main import generate_world, build_room, forbidden, WORLD_W, WORLD_H, ROOM_W, ROOM_H, TRAPS_PER_ROOM, COINS_PER_ROOM, ENEMIES_PER_ROOM
+from map_engine import add_doors, add_items, add_traps, add_walls, create_map, exploration_done, free_cells, is_walkable, add_obstacles, add_items, add_traps
 
 
 def run_tests():
@@ -51,36 +52,47 @@ def run_tests():
     assert is_walkable(trap_map, 3, 3), "Pułapka nie powinna blokować"
 
     def test_generate_world():
-        traps, coins = generate_world()
+        traps, coins, enemies = generate_world()
 
-        # Każdy pokój świata ma wpis w obu słownikach
+        # Każdy pokój świata ma wpis we wszystkich słownikach
         assert len(traps) == WORLD_W * WORLD_H, "Brak pułapek w którymś pokoju"
         assert len(coins) == WORLD_W * WORLD_H, "Brak monet w którymś pokoju"
+        assert len(enemies) == WORLD_W * WORLD_H, "Brak przeciwników w którymś pokoju"
 
         for key in traps:
             room_traps = traps[key]
             room_coins = coins[key]
+            room_enemies = [e.position() for e in enemies[key]]
             room = build_room(key[0], key[1], ROOM_W, ROOM_H)
             free = free_cells(room)
 
-            # Dokładna liczba przedmiotów
+            #    Dokładna liczba przedmiotów i przeciwników
             assert len(room_traps) == TRAPS_PER_ROOM, f"Zła liczba pułapek w {key}"
             assert len(room_coins) == COINS_PER_ROOM, f"Zła liczba monet w {key}"
+            assert len(room_enemies) == ENEMIES_PER_ROOM, f"Zła liczba przeciwników w {key}"
 
             # Brak powtórzeń
             assert len(set(room_traps)) == len(room_traps), f"Powtórzone pułapki w {key}"
             assert len(set(room_coins)) == len(room_coins), f"Powtórzone monety w {key}"
+            assert len(set(room_enemies)) == len(room_enemies), f"Przeciwnicy na jednym polu w {key}"
 
-            # Pułapka i moneta nie na tym samym polu
+            # Żadne dwie rzeczy nie leżą na tym samym polu
             assert not set(room_traps) & set(room_coins), f"Pułapka i moneta na jednym polu w {key}"
+            assert not set(room_traps) & set(room_enemies), f"Pułapka i przeciwnik na jednym polu w {key}"
+            assert not set(room_coins) & set(room_enemies), f"Moneta i przeciwnik na jednym polu w {key}"
 
             # Nic na zakazanych polach (start gracza, pola przed drzwiami)
-            for pos in room_traps + room_coins:
-                assert pos not in forbidden, f"Przedmiot na zakazanym polu {pos} w {key}"
+            for pos in room_traps + room_coins + room_enemies:
+                assert pos not in forbidden, f"Coś na zakazanym polu {pos} w {key}"
 
             # Nic na ścianie ani przeszkodzie: pole musi być wolne w surowym pokoju
-            for pos in room_traps + room_coins:
-                assert pos in free, f"Przedmiot poza wolnym polem {pos} w {key}"
+            for pos in room_traps + room_coins + room_enemies:
+                assert pos in free, f"Coś poza wolnym polem {pos} w {key}"
+
+            # Każdy przeciwnik ma poprawny typ i żyje
+            for e in enemies[key]:
+                assert e.is_alive(), f"Martwy przeciwnik na starcie w {key}"
+                assert e.type in ("rat", "goblin"), f"Nieoczekiwany typ {e.type} w {key}"
 
 
     def test_generate_world_is_random():
@@ -116,7 +128,7 @@ def run_tests():
 
     def test_exploration_done_after_collecting():
         # Symulacja zbierania: wygenerowany świat, potem usuwamy wszystkie monety po kolei
-        traps, coins = generate_world()
+        traps, coins, enemies = generate_world()
         assert not exploration_done(coins), "Świeży świat nie powinien być ukończony"
 
         for key in coins:

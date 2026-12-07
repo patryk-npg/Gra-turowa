@@ -5,7 +5,7 @@ import msvcrt
 
 sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
 from map_engine import add_traps, create_map, exploration_done, place_entity, render_map, is_walkable, add_walls, add_doors, add_obstacles, add_items, free_cells
-
+from enemies import Enemy, enemy_at, ENEMY_TYPES    
 
 
 ROOM_W, ROOM_H = 15, 8   # pokój ma 15x8 pól
@@ -13,7 +13,7 @@ WORLD_W, WORLD_H = 3, 2   # świat ma 3x2 pokoje
 BOSS_W, BOSS_H = 30, 15   # Pokój bossiska
 TRAPS_PER_ROOM = 3
 COINS_PER_ROOM = 3
-ENEMIES_PER_ROOM = random.randint(1, 2)  
+ENEMIES_PER_ROOM = 2  
 
 ROOM_OBSTACLES = {
     (0, 0): [(4, 2), (4, 3), (10, 5)],
@@ -36,15 +36,18 @@ def build_boss_room():
     add_obstacles(room, [(15, 7), (16, 7), (22, 13), (22, 12), (4, 3), (5, 3), (5, 4)])
     return room
 
-def build_room_with_items(room_x, room_y, traps, coins):
+def build_room_with_items(room_x, room_y, traps, coins, enemies):
     room = build_room(room_x, room_y, ROOM_W, ROOM_H)
     add_traps(room, traps[(room_x, room_y)])
     add_items(room, coins[(room_x, room_y)])
+    for enemy in enemies[(room_x, room_y)]:
+        place_entity(room, enemy.x, enemy.y, enemy.symbol)
     return room
 
 def generate_world():
     traps = {}
     coins = {}
+    enemies = {}
     for room_x in range(WORLD_W):
         for room_y in range(WORLD_H):
             room = build_room(room_x, room_y, ROOM_W, ROOM_H)
@@ -59,12 +62,22 @@ def generate_world():
             cells = [c for c in cells if c not in room_traps]
             room_coins = random.sample(cells, COINS_PER_ROOM)
 
+            cells = [c for c in cells if c not in room_coins and c not in room_traps]
+            enemy_positions = random.sample(cells, ENEMIES_PER_ROOM)
+
+            room_enemies = []
+            for x, y in enemy_positions:
+                enemy_type = random.choice(["rat", "goblin"])
+                room_enemies.append(Enemy(enemy_type, x, y))
+            
             traps[(room_x, room_y)] = room_traps
             coins[(room_x, room_y)] = room_coins
-    return traps, coins
+            enemies[(room_x, room_y)] = room_enemies
 
-def build_room(room_x, room_y, width, height):
-    room = create_map(width, height)
+    return traps, coins, enemies
+
+def build_room(room_x, room_y, ROOM_W, ROOM_H):
+    room = create_map(ROOM_W, ROOM_H)
     add_walls(room)
     add_doors(
         room,
@@ -85,17 +98,17 @@ def main():
     # Małe zabezpieczenie: jak gracz nic nie wpisze i wciśnie Enter, dajemy domyślnego @
     if len(player_symbol) == 0 :
         player_symbol = "@"
-    if player_symbol == "#":
-        print("Nie możesz użyć #, bo to jest znak ściany. Używamy domyślnego @.")
+    if player_symbol in ("#", "$", "^", "r", "g", "s", "o"):
+        print("Nie możesz użyć #, bo to jest znak używany przez gre. Używamy domyślnego @.")
         player_symbol = "@"
     else:
         # Bierzemy tylko pierwszą literkę, na wypadek gdyby wpisał całe słowo
         player_symbol = player_symbol[0]
 
 
-    traps, coins = generate_world()
+    traps, coins, enemies = generate_world()
     # Wymiary świata i startowa pozycja
-    width, height = 15, 8
+    width, height = ROOM_W, ROOM_H
     room_x, room_y = 0, 0     # w którym pokoju jesteśmy
     score = 0
     player_x, player_y = 7, 4
@@ -105,7 +118,7 @@ def main():
     while True:
         clear_screen()
         if phase == 'exploration':
-            level_map = build_room_with_items(room_x, room_y, traps, coins)
+            level_map = build_room_with_items(room_x, room_y, traps, coins, enemies)
         elif phase == 'boss':
             level_map = build_boss_room()
 
@@ -165,6 +178,8 @@ def main():
         if phase == 'exploration' and exploration_done(coins):
             phase = 'boss'
             print ("Teleportacja do BOSSSA")
+            player_x, player_y = BOSS_W // 2, BOSS_H - 2
+        
             
 
 if __name__ == "__main__":
