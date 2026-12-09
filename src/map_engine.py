@@ -63,10 +63,8 @@ def free_cells(game_map):
                 free.append((x, y))
     return free
 
-def exploration_done(coins):
-    if all(len(c)==0 for c in coins.values()):
-        return True
-        
-    else:
-        return False
+def exploration_done(coins, enemies):
+    no_coins = all(len(c) == 0 for c in coins.values())
+    no_enemies = all(len(e) == 0 for e in enemies.values())
+    return no_coins and no_enemies
         

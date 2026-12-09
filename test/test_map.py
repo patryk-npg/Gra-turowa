@@ -1,10 +1,11 @@
 import sys
 import os
 
+
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 
-import enemies
+from enemies import Enemy
 from main import generate_world, build_room, forbidden, WORLD_W, WORLD_H, ROOM_W, ROOM_H, TRAPS_PER_ROOM, COINS_PER_ROOM, ENEMIES_PER_ROOM
 from map_engine import add_doors, add_items, add_traps, add_walls, create_map, exploration_done, free_cells, is_walkable, add_obstacles, add_items, add_traps
 
@@ -113,6 +114,7 @@ def run_tests():
         print("Wszystkie testy przeszły pomyślnie")
 
     def test_exploration_done():
+        rat = Enemy("rat", 1, 1)
         # Wszędzie pusto: eksploracja skończona
         assert exploration_done({(0, 0): [], (1, 0): []}), "Puste pokoje powinny dać True"
 
@@ -122,21 +124,26 @@ def run_tests():
         # Monety we wszystkich pokojach
         assert not exploration_done({(0, 0): [(1, 1)], (1, 0): [(2, 2)]}), "Monety wszędzie powinny dać False"
 
+        assert not exploration_done({(0, 0): []}, {(0, 0): [rat]}), "Przeciwnik powinien dać False"
+
+        assert not exploration_done({(0, 0): [(2, 2)]}, {(0, 0): [rat]}), "Moneta i przeciwnik powinny dać False"
         # Pusty słownik: brak pokoi, więc nie ma czego zbierać
-        assert exploration_done({}), "Pusty słownik powinien dać True"
+        assert exploration_done({},{}), "Pusty słownik powinien dać True"
 
 
     def test_exploration_done_after_collecting():
-        # Symulacja zbierania: wygenerowany świat, potem usuwamy wszystkie monety po kolei
         traps, coins, enemies = generate_world()
-        assert not exploration_done(coins), "Świeży świat nie powinien być ukończony"
+        assert not exploration_done(coins, enemies), "Świeży świat nie powinien być ukończony"
 
+        # Same monety zebrane: przeciwnicy nadal blokują
         for key in coins:
-            while coins[key]:
-                coins[key].pop()
-            # Po opróżnieniu ostatniego pokoju funkcja musi zwrócić True,
-            # a wcześniej (gdy zostają jakieś monety) False
-        assert exploration_done(coins), "Po zebraniu wszystkich monet powinno być True"
+            coins[key].clear()
+        assert not exploration_done(coins, enemies), "Żywi przeciwnicy powinni blokować przejście"
 
+        # Zabijamy wszystkich
+        for key in enemies:
+            enemies[key].clear()
+        assert exploration_done(coins, enemies), "Po zebraniu wszystkiego powinno być True"
+    
 if __name__ == "__main__":
     run_tests()

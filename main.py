@@ -114,6 +114,10 @@ def main():
     player_x, player_y = 7, 4
     hp = 5 
     phase = 'exploration'
+    message = ""
+    player_damage = 1
+
+
     # Nieskończona pętla gry
     while True:
         clear_screen()
@@ -130,6 +134,8 @@ def main():
         print(f"Życie: {hp}")
         print(render_map(level_map))
         print("\nSterowanie: W A S D | Wyjście: Q")
+        print(message)
+        message = ""
         
         key = msvcrt.getch().decode('utf-8').lower()
         
@@ -162,22 +168,36 @@ def main():
                 elif key == 'd' and room_x < WORLD_W - 1:
                     room_x += 1
                     new_x = 1
-            player_x, player_y = new_x, new_y
-            pos = (player_x, player_y)
-            if phase == 'exploration':
-                if pos in coins[(room_x, room_y)]:
-                    coins[(room_x, room_y)].remove(pos)
-                    score += 1
-                elif pos in traps[(room_x, room_y)]:
-                    traps[(room_x, room_y)].remove(pos)
-                    hp -= 1
-            if hp <= 0:
-                print("Zginąłeś!")
-                break
 
-        if phase == 'exploration' and exploration_done(coins):
+            target = None
+            if phase == 'exploration':
+                target = enemy_at(enemies[(room_x, room_y)], new_x, new_y)
+            if target is not None:
+                target.take_damage(player_damage)
+                if target.hp > 0:
+                    message = f"Zaatakowałeś {target.symbol} i zadałeś {player_damage} obrażeń. Pozostało mu {target.hp} HP."
+                else:
+                    message = f"Zaatakowałeś {target.symbol} i zabiłeś go!"
+                    enemies[(room_x, room_y)].remove(target)
+
+            else:
+                player_x, player_y = new_x, new_y
+                pos = (player_x, player_y)
+                if phase == 'exploration':
+                    if pos in coins[(room_x, room_y)]:
+                        coins[(room_x, room_y)].remove(pos)
+                        score += 1
+                    elif pos in traps[(room_x, room_y)]:
+                        traps[(room_x, room_y)].remove(pos)
+                        hp -= 1
+                if hp <= 0:
+                    print("Zginąłeś!")
+                    break
+
+        if phase == 'exploration' and exploration_done(coins, enemies):
             phase = 'boss'
             print ("Teleportacja do BOSSSA")
+            msvcrt.getch()
             player_x, player_y = BOSS_W // 2, BOSS_H - 2
         
             
