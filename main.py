@@ -5,7 +5,7 @@ import msvcrt
 
 sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
 from map_engine import add_traps, create_map, exploration_done, place_entity, render_map, is_walkable, add_walls, add_doors, add_obstacles, add_items, free_cells
-from enemies import Enemy, enemy_at, ENEMY_TYPES    
+from enemies import Enemy, ENEMY_TYPES, enemy_turn, enemy_at   
 
 
 ROOM_W, ROOM_H = 15, 8   # pokój ma 15x8 pól
@@ -190,6 +190,10 @@ def main():
                     elif pos in traps[(room_x, room_y)]:
                         traps[(room_x, room_y)].remove(pos)
                         hp -= 1
+                    damage = enemy_turn(enemies[(room_x, room_y)], level_map, (player_x, player_y))
+                    if damage > 0:
+                        hp -= damage
+                        message += f" Przeciwnicy cię atakują: -{damage} HP."
                 if hp <= 0:
                     print("Zginąłeś!")
                     break

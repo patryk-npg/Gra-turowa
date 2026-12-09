@@ -1,11 +1,11 @@
 import sys
 import os
-
+import random
 
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 
-from enemies import Enemy
+from enemies import Enemy, enemy_at, ENEMY_TYPES, enemy_turn, move
 from main import generate_world, build_room, forbidden, WORLD_W, WORLD_H, ROOM_W, ROOM_H, TRAPS_PER_ROOM, COINS_PER_ROOM, ENEMIES_PER_ROOM
 from map_engine import add_doors, add_items, add_traps, add_walls, create_map, exploration_done, free_cells, is_walkable, add_obstacles, add_items, add_traps
 
@@ -35,7 +35,7 @@ def run_tests():
     assert is_walkable(door_map, 7, 0), "Drzwi powinny być przechodnie"
 
     obs_map = create_map(15, 8)
-    add_obsacles(obs_map, [(4, 2), (4, 3)])
+    add_obstacles(obs_map, [(4, 2), (4, 3)])
     assert obs_map[2][4] == "#", "Brak przeszkody"
     assert not is_walkable(obs_map, 4, 3), "Przeszkoda powinna blokować"
     assert is_walkable(obs_map, 5, 3), "Obok przeszkody powinno być wolne"
@@ -102,6 +102,76 @@ def run_tests():
         second = generate_world()
         assert first != second, "Świat za każdym razem wychodzi taki sam"
 
+
+    def make_room():
+        room = create_map(7, 7)
+        add_walls(room)
+        return room
+
+
+    def test_move_attack_when_adjacent():
+        room = make_room()
+        rat = Enemy("rat", 2, 2)
+        assert rat.move(room, [rat], (3, 2)) is True, "Przeciwnik obok gracza powinien atakować"
+        assert rat.position() == (2, 2), "Atakujący nie powinien się ruszać"
+
+
+    def test_move_stays_inside():
+        room = make_room()
+        rat = Enemy("rat", 3, 3)
+        for _ in range(200):
+            assert rat.move(room, [rat], (1, 1)) is False, "Daleko od gracza nie ma ataku"
+            assert 1 <= rat.x <= 5 and 1 <= rat.y <= 5, "Przeciwnik wszedł na ścianę albo poza mapę"
+
+
+    def test_move_blocked():
+        room = make_room()
+        # Otaczamy pole (3, 3) ze wszystkich stron
+        for x, y in [(3, 2), (3, 4), (2, 3), (4, 3)]:
+            room[y][x] = "#"
+        rat = Enemy("rat", 3, 3)
+        for _ in range(50):
+            rat.move(room, [rat], (1, 1))
+        assert rat.position() == (3, 3), "Zablokowany przeciwnik nie powinien się ruszyć"
+
+
+    def test_move_avoids_items_and_doors():
+        room = make_room()
+        for x, y in [(3, 2), (3, 4)]:
+            room[y][x] = "$"
+        for x, y in [(2, 3), (4, 3)]:
+            room[y][x] = "+"
+        rat = Enemy("rat", 3, 3)
+        for _ in range(50):
+            rat.move(room, [rat], (1, 1))
+        assert rat.position() == (3, 3), "Przeciwnik nie powinien wchodzić na monety ani drzwi"
+
+
+    def test_enemies_never_overlap():
+        room = make_room()
+        enemies = [Enemy("rat", 2, 2), Enemy("rat", 3, 2), Enemy("goblin", 4, 4)]
+        for _ in range(200):
+            enemy_turn(enemies, room, (1, 1))
+            positions = [e.position() for e in enemies]
+            assert len(set(positions)) == len(positions), "Dwóch przeciwników na jednym polu"
+
+
+    def test_enemy_turn_damage():
+        room = make_room()
+        # Dwa szczury obok gracza na (3, 3)
+        enemies = [Enemy("rat", 2, 3), Enemy("rat", 4, 3)]
+        assert enemy_turn(enemies, room, (3, 3)) == 2, "Dwa szczury powinny zadać 2 obrażenia"
+
+        # Goblin daleko od gracza nie zadaje obrażeń
+        far = [Enemy("goblin", 5, 5)]
+        assert enemy_turn(far, room, (1, 1)) == 0, "Daleki przeciwnik nie powinien atakować"
+
+
+    def test_enemy_turn_skips_dead():
+        room = make_room()
+        rat = Enemy("rat", 2, 3)
+        rat.take_damage(1)
+        assert enemy_turn([rat], room, (3, 3)) == 0, "Martwy przeciwnik nie powinien atakować"
 
     def run_tests():
         test_map = create_map(5, 3)
