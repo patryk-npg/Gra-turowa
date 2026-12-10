@@ -198,7 +198,7 @@ def main():
                     print("Zginąłeś!")
                     break
 
-        if phase == 'exploration' and exploration_done(coins, enemies):
+        if phase == 'exploration' and exploration_done(coins):
             phase = 'boss'
             print ("Teleportacja do BOSSSA")
             msvcrt.getch()
