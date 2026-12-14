@@ -4,6 +4,7 @@ import os
 import msvcrt
 
 sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
+from combat import DIRECTIONS, shoot
 from map_engine import add_traps, create_map, exploration_done, place_entity, render_map, is_walkable, add_walls, add_doors, add_obstacles, add_items, free_cells
 from enemies import Enemy, ENEMY_TYPES, enemy_turn, enemy_at   
 
@@ -118,7 +119,9 @@ def main():
     phase = 'exploration'
     message = ""
     player_damage = 1
-
+    ammo = 3
+    arrow_damage = 2
+    shoot_range = 6
 
     # Nieskończona pętla gry
     while True:
@@ -134,6 +137,7 @@ def main():
         print(f"Pokój: ({room_x}, {room_y})")
         print(f"Monety: {score}")
         print(f"Życie: {hp}")
+        print(f"Amunicja: {ammo}")
         print(render_map(level_map))
         print("\nSterowanie: W A S D | Wyjście: Q")
         print(message)
@@ -154,6 +158,26 @@ def main():
         elif key == 'q':
             print("Wychodzenie z gry...")
             break
+        elif key == 'f':
+            if ammo > 0:
+                direction = msvcrt.getch().decode('utf-8', errors='ignore').lower()
+                if direction in DIRECTIONS:
+                    dx, dy = DIRECTIONS[direction]
+                    ammo -= 1
+                    target = shoot(level_map, player_x, player_y, dx, dy, shoot_range, enemies[(room_x, room_y)])
+                    if target is None:
+                            message = "Strzała nie trafiła w żadnego przeciwnika."
+                    else:
+                        target.take_damage(arrow_damage)
+                        if target.hp > 0:
+                            message = f"Strzeliłeś w {target.type} i zadałeś {arrow_damage} obrażeń. Pozostało mu {target.hp} HP."
+                        else:
+                            message = f"Strzeliłeś w {target.type} i zabiłeś go!"
+                            enemies[(room_x, room_y)].remove(target)
+                else:
+                    message = "Anulowano strzał."
+            else:
+                message = "Brak amunicji!"
 
         if is_walkable(level_map, new_x, new_y):
             if level_map[new_y][new_x] == "+":
