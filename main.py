@@ -15,6 +15,8 @@ TRAPS_PER_ROOM = 3
 COINS_PER_ROOM = 3
 ENEMIES_PER_ROOM = 2  
 
+
+
 ROOM_OBSTACLES = {
     (0, 0): [(4, 2), (4, 3), (10, 5)],
     (1, 0): [(3, 3), (4, 3), (5, 3), (9, 4)],
@@ -201,8 +203,8 @@ def main():
         if phase == 'exploration' and exploration_done(coins):
             phase = 'boss'
             print ("Teleportacja do BOSSSA")
-            msvcrt.getch()
             player_x, player_y = BOSS_W // 2, BOSS_H - 2
+            msvcrt.getch()
         
             
 
