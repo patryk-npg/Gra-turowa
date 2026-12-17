@@ -1,0 +1,21 @@
+name: Testy
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Uruchom testy
+        shell: bash
+        run: |
+          for f in test/test_*.py; do
+            echo "== $f =="
+            python "$f"
+          done
