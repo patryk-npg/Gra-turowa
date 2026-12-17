@@ -1,0 +1,1 @@
+Krotka gra turowa w fazei poczatkowej pisana w pythonie
