@@ -84,7 +84,7 @@ def run_tests():
     test_enemy_at()
     test_all_types()
     test_unique_symbols()
-    print("Wszystkie testy przeszły pomyślnie")
+    print("All test passed")
 
 
 if __name__ == "__main__":

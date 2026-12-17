@@ -93,7 +93,7 @@ def run_tests():
     test_empty_shot()
     test_all_directions()
     test_does_not_leave_map()
-    print("Wszystkie testy przeszły pomyślnie")
+    print("All tests passed")
 
 
 if __name__ == "__main__":

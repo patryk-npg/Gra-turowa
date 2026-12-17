@@ -247,7 +247,7 @@ def run_tests():
     test_enemy_turn_damage()
     test_enemy_turn_skips_dead()
 
-    print("Wszystkie testy przeszły pomyślnie")
+    print("All tests passed")
 
 
 if __name__ == "__main__":
