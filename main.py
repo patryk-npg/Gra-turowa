@@ -7,7 +7,8 @@ sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
 from combat import DIRECTIONS, shoot
 from map_engine import add_traps, create_map, exploration_done, place_entity, render_map, is_walkable, add_walls, add_doors, add_obstacles, add_items, free_cells
 from enemies import Enemy, ENEMY_TYPES, enemy_turn, enemy_at   
-
+from ui import clear_screen
+from shop import shop_screen
 
 ROOM_W, ROOM_H = 15, 8   # pokój ma 15x8 pól
 WORLD_W, WORLD_H = 3, 2   # świat ma 3x2 pokoje
@@ -30,8 +31,6 @@ forbidden = {
     (7,4), (1, ROOM_H//2), (ROOM_W-2, ROOM_H//2), (ROOM_W//2, 1), (ROOM_W//2, ROOM_H-2)
 }
 
-def clear_screen():
-    os.system('cls')
 
 def build_boss_room():
     room = create_map(BOSS_W, BOSS_H)
@@ -178,6 +177,10 @@ def main():
                     message = "Anulowano strzał."
             else:
                 message = "Brak amunicji!"
+        elif key == 'b':
+            if phase == 'exploration':
+                score, ammo = shop_screen(score, ammo)
+            continue
 
         if is_walkable(level_map, new_x, new_y):
             if level_map[new_y][new_x] == "+":
